@@ -54,6 +54,18 @@ h3{margin:0 0 6px;font-size:1.25rem;word-break:break-word}
 .fine{font-size:.84rem;color:var(--muted)}
 footer{padding:26px 20px 40px;text-align:center;color:var(--muted);font-size:.85rem;max-width:900px;margin:0 auto}
 @media (max-width:560px){.panel{padding:18px}.top nav a{margin-left:10px}}
+
+/* contact reveal panel */
+.enqpanel{margin:14px auto 0;max-width:560px;text-align:left;background:#f8fafc;border:1px solid #c7d2fe;border-radius:12px;padding:14px 16px;color:#0f1b33;font-weight:400;}
+.enqpanel[hidden]{display:none}
+.enqpanel .enqlead{margin:0 0 4px;font-size:.88rem;color:#5b6780}
+.enqpanel .enqaddr{display:inline-block;font-size:1.08rem;font-weight:700;color:#0f1b33;user-select:all;-webkit-user-select:all;word-break:break-all;margin-bottom:10px}
+.enqpanel .enqbtns{display:flex;gap:8px;flex-wrap:wrap}
+.enqpanel .enqbtn{display:inline-block;font:inherit;font-size:.92rem;font-weight:700;cursor:pointer;border-radius:8px;padding:8px 14px;border:2px solid #1d4ed8;background:#fff;color:#1d4ed8;text-decoration:none;line-height:1.3}
+.enqpanel .enqbtn.primary{background:#1d4ed8;color:#fff}
+.enqpanel .enqbtn:hover{filter:brightness(.94)}
+.enqpanel .enqnote{margin:8px 0 0;font-size:.82rem;color:#5b6780}
+.cardlinks + .enqpanel,.actions + .enqpanel{flex-basis:100%}
 </style>
 </head><body>
 <header class="hero">
@@ -247,13 +259,65 @@ footer{padding:26px 20px 40px;text-align:center;color:var(--muted);font-size:.85
 <script>
 (function(){
   var u=["dom","ains"].join(""),h=["trip","eye",".co",".uk"].join("");
-  var a=String.fromCharCode(64);
-  function addr(){return u+a+h;}
+  function addr(){return u+String.fromCharCode(64)+h;}
+  function copyText(t,done){
+    function fallback(){
+      var ta=document.createElement("textarea");ta.value=t;ta.setAttribute("readonly","");
+      ta.style.position="fixed";ta.style.top="-1000px";document.body.appendChild(ta);ta.select();
+      var ok=false;try{ok=document.execCommand("copy");}catch(e){}
+      document.body.removeChild(ta);done(ok);
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext){
+      navigator.clipboard.writeText(t).then(function(){done(true);},fallback);
+    }else{fallback();}
+  }
+  function buildPanel(s){
+    var a=addr(),q=encodeURIComponent(s);
+    var p=document.createElement("div");p.className="enqpanel";p.hidden=true;
+    p.setAttribute("role","region");p.setAttribute("aria-label","Contact email");
+    var lead=document.createElement("p");lead.className="enqlead";lead.textContent="Please email us at (subject: "+s+"):";
+    var ad=document.createElement("span");ad.className="enqaddr";ad.textContent=a;
+    var btns=document.createElement("div");btns.className="enqbtns";
+    var cp=document.createElement("button");cp.type="button";cp.className="enqbtn primary";cp.textContent="Copy email";
+    cp.addEventListener("click",function(){
+      copyText(a,function(ok){
+        cp.textContent=ok?"Copied!":"Please copy the address above";
+        setTimeout(function(){cp.textContent="Copy email";},2000);
+      });
+    });
+    var gm=document.createElement("a");gm.className="enqbtn";gm.textContent="Open in Gmail";
+    gm.href="https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(a)+"&su="+q;
+    gm.target="_blank";gm.rel="noopener noreferrer";
+    var mm=document.createElement("a");mm.className="enqbtn";mm.textContent="Open Mail App";
+    mm.href="mai"+"lto:"+a+"?subject="+q;
+    var note=document.createElement("p");note.className="enqnote";
+    note.textContent="If Open Mail App does nothing or shows an error, use Copy email or Open in Gmail instead.";
+    btns.appendChild(cp);btns.appendChild(gm);btns.appendChild(mm);
+    p.appendChild(lead);p.appendChild(ad);p.appendChild(btns);p.appendChild(note);
+    return p;
+  }
+  function anchorFor(el){
+    var box=el.closest?el.closest(".cardlinks,.actions"):null;
+    return box||el;
+  }
   var els=document.querySelectorAll("a.enq");
   for(var i=0;i<els.length;i++){
     (function(el){
       var s=el.getAttribute("data-sub")||"Domain enquiry";
-      el.setAttribute("href","mai"+"lto:"+addr()+"?subject="+encodeURIComponent(s));
+      el.removeAttribute("href");el.setAttribute("href","#");
+      el.setAttribute("role","button");el.setAttribute("aria-expanded","false");
+      var panel=null;
+      el.addEventListener("click",function(e){
+        e.preventDefault();
+        if(!panel){
+          panel=buildPanel(s);
+          var an=anchorFor(el);
+          an.parentNode.insertBefore(panel,an.nextSibling);
+        }
+        panel.hidden=!panel.hidden;
+        el.setAttribute("aria-expanded",panel.hidden?"false":"true");
+        if(!panel.hidden&&panel.scrollIntoView){try{panel.scrollIntoView({behavior:"smooth",block:"nearest"});}catch(x){}}
+      });
     })(els[i]);
   }
 })();
